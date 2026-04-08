@@ -44,29 +44,77 @@ Add to your Claude Code settings:
 ```
 
 The skill will:
-1. Detect the primary language
-2. Scan representative files
-3. Extract style patterns
-4. Output summary to `.claude/project-style.md`
+1. Detect primary language and framework
+2. Read lint/format config files first (authoritative)
+3. Scan 8–12 representative source files
+4. Extract patterns across all 9 dimensions
+5. Resolve any style conflicts
+6. Output summary to `.claude/project-style.md`
+
+### Enterprise Mode (All 9 Dimensions)
+
+```
+/code-style-imitator --enterprise
+```
+
+Enables architecture, security, and collaboration scanning in addition to standard style dimensions.
+
+### With Specific Project Path
+
+```
+/code-style-imitator --project /path/to/project
+```
+
+## Style Dimensions Covered
+
+| # | Dimension | What's Extracted |
+|---|-----------|-----------------|
+| 1 | **Naming** | Variables, functions, classes, constants, files, boolean prefixes |
+| 2 | **Imports** | Order, grouping, type imports, path aliases |
+| 3 | **Functions** | Length, parameters, async patterns, arrow vs declaration |
+| 4 | **Error Handling** | try/catch style, error types, logging patterns |
+| 5 | **Comments** | Density, JSDoc style, language (EN/CN), TODO format |
+| 6 | **Testing** | File naming, co-location, structure, assertions, mocking |
+| 7 | **Architecture** *(Enterprise)* | Layer conventions, module boundaries, config management |
+| 8 | **Security Patterns** *(Enterprise)* | Input validation, secret management, DB safety, PII handling |
+| 9 | **Collaboration** *(Enterprise)* | Branch naming, commit format, PR templates |
 
 ### Example Output
 
 ```markdown
-## Style Summary
+# Style Summary: payment-service
 
-### MUST Follow
-1. Use camelCase for variables - seen in 12/12 files
-2. Use PascalCase for classes - seen in 8/8 files
-3. Import order: External → Internal → Types
+Scan Date: 2026-04-08 | Language: TypeScript | Files Scanned: 10
+Config Files Found: .eslintrc.json, .prettierrc, commitlint.config.js
 
-### MUST NOT
-1. Don't use snake_case for variables
-2. Don't mix import ordering
-3. Don't use var keyword
+## Naming Conventions
+- Variables: camelCase — confidence: HIGH (12/12 files)
+- Functions: camelCase, verb+noun — confidence: HIGH
+- Classes: PascalCase — confidence: HIGH
+- Constants: SCREAMING_SNAKE_CASE — confidence: HIGH
+- Booleans: is/has prefix — confidence: MEDIUM (8/12 files)
 
-### Reference Files
-- src/services/UserService.ts - Good example of class structure
-- src/utils/validation.ts - Good example of utility functions
+## ✅ MUST Follow
+1. camelCase for all variables and functions — 12/12 files (100%)
+2. External → Internal → Types import order — 12/12 files (100%)
+3. async/await for all async operations — 10/10 async files (100%)
+4. JSDoc on all exported functions — 10/12 files (83%)
+5. Use `logger` module, never console.log — configured in .eslintrc
+
+## ❌ MUST NOT
+1. snake_case for variables — never observed, eslint rule: error
+2. Hardcode secrets — use process.env.* only (security pattern)
+3. Direct DB access from controllers — layered architecture enforced
+4. console.log — eslint no-console: error
+
+## ⚠️ Style Conflicts
+- Comment language: 7 files use English, 3 use Chinese → follow English
+  (newer files use English consistently)
+
+## Reference Files
+- src/services/PaymentService.ts — class structure, async patterns
+- src/utils/validation.ts — input validation pattern (zod)
+- src/controllers/OrderController.ts — layer boundary example
 ```
 
 ## Next Steps

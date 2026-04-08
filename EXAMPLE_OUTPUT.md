@@ -2,55 +2,41 @@
 
 This is an example of what the Code Style Imitator skill outputs when scanning a project.
 
-## Style Summary for Example Project
+## Style Summary for payment-service
 
 ### Project Info
 - **Primary Language**: TypeScript
 - **Framework**: React + Node.js
 - **Scan Date**: 2026-04-08
-- **Files Scanned**: 8 representative files
+- **Files Scanned**: 10 representative files
+- **Config Files Found**: .eslintrc.json, .prettierrc, commitlint.config.js
+
+---
 
 ### Naming Conventions
+- Variables: camelCase — confidence: HIGH (12/12 files)
+- Functions: camelCase, verb+noun — confidence: HIGH
+- Classes: PascalCase — confidence: HIGH
+- Constants: SCREAMING_SNAKE_CASE — confidence: HIGH
+- Files: kebab-case — confidence: HIGH
+- Booleans: is/has prefix — confidence: MEDIUM (8/12 files)
 
-#### Variables
-**Pattern**: camelCase for all variables and parameters
-
-Examples:
-- `src/services/UserService.ts:15` - `const userData = await fetchUser(id);`
-- `src/components/Button.tsx:23` - `const isDisabled = !isActive;`
-- `src/utils/helpers.ts:8` - `const maxRetries = 3;`
-
-#### Functions/Methods
-**Pattern**: camelCase, verb+noun structure
-
-Examples:
-- `src/services/UserService.ts:42` - `async fetchUserById(id: string)`
-- `src/utils/validation.ts:15` - `validateEmail(email: string)`
-- `src/components/Button.tsx:5` - `handleClick(event: React.MouseEvent)`
-
-#### Classes/Types
-**Pattern**: PascalCase for classes, interfaces, and types
-
-Examples:
-- `src/services/UserService.ts:1` - `class UserService { }`
-- `src/types/index.ts:3` - `interface User { }`
-- `src/types/index.ts:8` - `type ApiResponse<T> = { }`
-
-#### Constants
-**Pattern**: SCREAMING_SNAKE_CASE for module-level constants
-
-Examples:
-- `src/config/constants.ts:1` - `const MAX_RETRY_COUNT = 3;`
-- `src/config/constants.ts:2` - `const API_BASE_URL = "https://api.example.com";`
-- `src/config/constants.ts:3` - `const DEFAULT_TIMEOUT = 5000;`
+#### Examples:
+```typescript
+const orderCount = 0;              // variable → camelCase ✓
+const MAX_RETRY_COUNT = 3;         // constant → SCREAMING_SNAKE ✓
+class OrderProcessor { }           // class → PascalCase ✓
+const _internalState = null;       // private → underscore prefix ✓
+const isLoading = false;           // boolean → is-prefix ✓
+```
 
 ### Import Organization
 
-**Pattern**: External → Internal → Types
+**Pattern**: External → Internal → Types (100% consistency)
 
 ```typescript
 // External libraries first
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
 
 // Internal modules
@@ -61,42 +47,70 @@ import { validateEmail } from '../utils/validation';
 import type { User, ApiResponse } from '../types';
 ```
 
-Observed in: 12 files (100% consistency)
+- Blank lines between groups: Yes
+- Type imports separated: Yes (`import type`)
+- Path aliases: `@/` used for src directory
+- Wildcard imports: Avoided (eslint rule)
 
 ### Function Structure
 
-- **Average Length**: 18 lines
+- **Average Length**: ~18 lines
 - **Max Observed**: 42 lines
-- **Typical Parameters**: 2-3
-- **Return Types**: Explicit (TypeScript)
+- **Typical Parameters**: 2-3, options object at 4+
+- **Return Types**: Explicit always (TypeScript)
 - **Async Pattern**: async/await (100% of async functions)
+- **Arrow vs Declaration**: Arrow for React components, function declarations for utilities
+- **Early Return**: Preferred over single-exit pattern
 
-Examples:
-- `src/services/UserService.ts:42-58` - Typical async function (16 lines)
-- `src/utils/validation.ts:5-12` - Typical utility function (8 lines)
+#### Examples:
+```typescript
+// Typical async function (16 lines)
+async fetchUserById(id: string): Promise<User | null> {
+  const cached = cache.get(id);
+  if (cached) return cached;
+  
+  const user = await api.get(`/users/${id}`);
+  cache.set(id, user);
+  return user;
+}
+
+// Utility function with early returns (8 lines)
+function validateEmail(email: string): boolean {
+  if (!email) return false;
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+}
+```
 
 ### Error Handling
 
-**Pattern**: Try/catch with specific error types
+**Pattern**: try/catch with typed errors + centralized logger
 
 ```typescript
 try {
-  const response = await api.get('/users');
-  return response.data;
+  const result = await api.get('/users');
+  return result.data;
 } catch (error) {
   if (error instanceof AxiosError) {
-    logger.error(`API error: ${error.message}`);
-    throw new ApiError(error.response?.status || 500);
+    logger.error(`API error: ${error.message}`, { 
+      code: error.response?.status 
+    });
+    throw new ApiError(error.response?.status ?? 500, error.message);
   }
   throw error;
 }
 ```
 
-Observed in: 8 files
+- **Logger**: Custom `logger` module (winston-based), never `console.log`
+- **Error Wrapping**: Errors wrapped with context before re-throwing
+- **Centralized Handler**: Express error middleware in `src/middleware/errorHandler.ts`
 
 ### Comment Style
 
-**Pattern**: JSDoc for functions, inline comments for logic
+- **Density**: ~1 comment line per 10 code lines
+- **JSDoc**: All exported functions (10/12 files, 83%)
+- **Language**: English (7 files) / Chinese (3 files) → **Follow English** (newer files)
+- **TODO Format**: `TODO(username): description` or `TODO(JIRA-123): description`
 
 ```typescript
 /**
@@ -110,78 +124,116 @@ async function fetchUserById(id: string): Promise<User | null> {
   const cached = cache.get(id);
   if (cached) return cached;
   
-  // Fetch from API
+  // Fetch from API and cache result
   const user = await api.get(`/users/${id}`);
   cache.set(id, user);
   return user;
 }
 ```
 
-- **Density**: ~1 comment per 10 lines of code
-- **Style**: JSDoc for public functions, inline for complex logic
-- **TODO/FIXME**: Prefixed with issue number when possible
-
 ### Test Patterns
 
-**File Naming**: `*.test.ts` or `*.spec.ts`
-
-**Structure**: describe/it blocks with clear test names
+- **File Location**: Co-located (`__tests__` directory next to source)
+- **Naming**: `*.test.ts` (preferred) or `*.spec.ts`
+- **Structure**: describe/it blocks with clear names
+- **Assertions**: Jest `expect()` syntax
+- **Setup**: `beforeEach(() => { jest.clearAllMocks(); })`
+- **Test Data**: Inline for simple cases, factories for complex objects
+- **Mocking**: `jest.mock()` for external dependencies
 
 ```typescript
 describe('UserService', () => {
+  beforeEach(() => { jest.clearAllMocks(); });
+
   describe('fetchUserById', () => {
     it('should return user when found', async () => {
       // Arrange
       const userId = '123';
+      mockApi.get.mockResolvedValue({ data: { id: userId } });
       
       // Act
       const user = await service.fetchUserById(userId);
       
       // Assert
-      expect(user).toBeDefined();
       expect(user.id).toBe(userId);
-    });
-    
-    it('should throw ApiError when request fails', async () => {
-      // Arrange
-      const userId = 'invalid';
-      
-      // Act & Assert
-      await expect(service.fetchUserById(userId)).rejects.toThrow(ApiError);
+      expect(mockApi.get).toHaveBeenCalledWith(`/users/${userId}`);
     });
   });
 });
 ```
 
-- **Assertion Style**: Jest `expect()` syntax
-- **Structure**: Arrange-Act-Assert pattern
-- **Mocking**: jest.mock() for external dependencies
+---
 
-## MUST Follow When Writing Code
+## Architecture Conventions *(Enterprise)*
 
-1. **Use camelCase for variables and functions** - Seen in 12/12 files (100%)
-2. **Use PascalCase for classes and types** - Seen in 8/8 files (100%)
-3. **Import order: External → Internal → Types** - Seen in 12/12 files (100%)
-4. **Use async/await for async operations** - Seen in 8/8 files (100%)
-5. **Add JSDoc comments to public functions** - Seen in 10/12 files (83%)
-6. **Keep functions under 40 lines** - Observed max: 42 lines
-7. **Use try/catch with specific error types** - Seen in 8/8 files (100%)
+- **Pattern**: Layered Architecture (controllers → services → repositories → models)
+- **Layer Rules**: 
+  - Controllers can only import services
+  - Services can import repositories and other services
+  - Repositories can only import models
+- **Config Management**: `dotenv` for local, Vault for production
+- **API Contract**: REST with OpenAPI spec (`docs/openapi.yaml`)
+- **Circular Dependencies**: None detected (verified with `madge --circular src/`)
 
-## MUST NOT
+## Security Patterns *(Enterprise)*
 
-1. **Don't use snake_case for variables** - Never observed in codebase
-2. **Don't mix import ordering** - Consistent pattern across all files
-3. **Don't use var keyword** - Only const/let observed
-4. **Don't use any type in TypeScript** - Explicit types throughout
-5. **Don't write functions over 50 lines** - All observed functions under 42 lines
-6. **Don't use console.log for logging** - logger module used consistently
+- **Validation Library**: `zod` for input validation
+- **Validation Location**: Controller layer (before service call)
+- **Secret Management**: Environment variables only (`process.env.*`), never hardcoded
+- **DB Access**: Prisma ORM (parameterized queries enforced)
+- **Password Hashing**: bcrypt (cost factor: 12)
+- **PII in Logs**: Masked (email, phone, ID numbers)
+- **Dependency Registry**: Private npm registry (`.npmrc` configured)
+- **Lock Files**: Committed (`package-lock.json`)
 
-## Reference Files for Examples
+## Collaboration Conventions *(Enterprise)*
 
-- `src/services/UserService.ts` - Good example of class structure, async patterns, error handling
-- `src/utils/validation.ts` - Good example of utility functions, parameter naming
-- `src/components/Button.tsx` - Good example of React component style, JSDoc comments
-- `src/__tests__/UserService.test.ts` - Good example of test structure and assertions
+- **Branch Naming**: `feature/JIRA-123-short-desc` or `feat/short-desc`
+- **Commit Format**: Conventional Commits (`feat(scope): description`)
+- **PR Template**: Exists (`.github/pull_request_template.md`)
+  - Required sections: Summary / Test Plan / Screenshots
+  - Checklist: Security review, DB migration, Documentation update
+- **Automated Checks**: lint-staged + husky (pre-commit lint, pre-push test)
+
+---
+
+## ✅ MUST Follow
+
+1. **camelCase for all variables and functions** — 12/12 files (100%)
+2. **External → Internal → Types import order** — 12/12 files (100%)
+3. **async/await for all async operations** — 10/10 async files (100%)
+4. **JSDoc on all exported functions** — 10/12 files (83%)
+5. **Use `logger` module, never console.log** — configured in .eslintrc
+6. **Validate all external inputs with zod** — 8/8 controllers (100%)
+7. **No direct DB access from controllers** — layered architecture enforced
+8. **Branch naming: feature/JIRA-123-desc** — 18/20 recent branches (90%)
+
+## ❌ MUST NOT
+
+1. **snake_case for variables** — never observed, eslint rule: error
+2. **Hardcode secrets** — use process.env.* only (security pattern)
+3. **Direct DB access from controllers** — layered architecture enforced
+4. **console.log** — eslint no-console: error
+5. **any type in TypeScript** — explicit types required (eslint @typescript-eslint/no-explicit-any: error)
+6. **Functions over 50 lines** — all observed functions under 42 lines
+7. **Wildcard imports (`import * as`)** — eslint no-restricted-syntax
+
+## ⚠️ Style Conflicts Detected
+
+- **Comment Language**: 7 files use English, 3 use Chinese → **Follow English** (newer files use English consistently)
+- **Boolean Prefixes**: 8/12 files use `is/has` prefix, 4 don't → **Follow prefix convention** (majority pattern)
+- **Test File Naming**: Mix of `*.test.ts` (70%) and `*.spec.ts` (30%) → **Use `*.test.ts`** (majority + newer files)
+
+---
+
+## Reference Files
+
+- `src/services/PaymentService.ts` — class structure, async patterns, error handling
+- `src/utils/validation.ts` — input validation pattern (zod), utility function style
+- `src/controllers/OrderController.ts` — layer boundary example, input validation
+- `src/__tests__/UserService.test.ts` — test structure, mocking, assertions
+- `src/middleware/errorHandler.ts` — centralized error handling
+- `src/config/database.ts` — config management, secret handling
 
 ## How to Use This Summary
 
@@ -189,10 +241,14 @@ describe('UserService', () => {
 2. **While coding**: Reference the examples for naming and structure
 3. **For specific patterns**: Check the reference files listed above
 4. **When unsure**: Look at similar existing code in the codebase
+5. **Before submitting**: Run through the Application Checklist in SKILL.md
 
 ## Re-scan When
 
 - Major refactor occurs
-- Team style conventions change
-- Significant new files added with different patterns
-- After code review feedback about style
+- Team style conventions formally updated
+- After adding new lint/format config files
+- Onboarding new team members (share this file in git)
+- Post code-review feedback about consistent style issues
+
+> **Enterprise tip**: Commit `.claude/project-style.md` to the repository so all team members share the same style reference. Add it to onboarding docs.
