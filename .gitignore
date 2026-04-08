@@ -1,0 +1,13 @@
+# Claude Code generated files
+.claude/
+*.log
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

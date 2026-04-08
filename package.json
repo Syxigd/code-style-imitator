@@ -1,0 +1,29 @@
+{
+  "name": "code-style-imitator",
+  "version": "1.0.0",
+  "description": "Learn and apply coding style patterns from any project to ensure code consistency with team standards",
+  "type": "skill",
+  "author": "sunyuxin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Syxigd/code-style-imitator.git"
+  },
+  "keywords": [
+    "claude-code",
+    "skill",
+    "code-style",
+    "coding-standards",
+    "consistency",
+    "code-review",
+    "style-guide"
+  ],
+  "files": [
+    "skills/",
+    ".claude-plugin/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md"
+  ]
+}

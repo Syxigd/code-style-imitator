@@ -1,0 +1,12 @@
+{
+  "name": "code-style-imitator-marketplace",
+  "description": "Marketplace for Code Style Imitator plugin",
+  "plugins": [
+    {
+      "name": "code-style-imitator",
+      "description": "Learn and apply coding style patterns from any project to ensure code consistency with team standards",
+      "version": "1.0.0",
+      "source": "./"
+    }
+  ]
+}
